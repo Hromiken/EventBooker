@@ -1,0 +1,50 @@
+app:
+  name: "event-booker"
+  version: "1.0.0"
+
+booking:
+  default_timeout_minutes: 1
+  max_seats: 100
+
+logger:
+  log_level: "debug"
+
+database:
+  host: "postgres"
+  port: 5432
+  user: "postgres"
+  password: "1234"
+  db_name: "booking"
+  ssl_mode: "disable"
+  max_open_conns: 10
+  max_idle_conns: 5
+  conn_max_lifetime: "5m"
+  dsn: "postgres://postgres:1234@postgres:5432/booking?sslmode=disable"
+
+server:
+  addr: ":8099"
+  timeout: "5s"
+  idle_timeout: "5s"
+
+redis:
+  addr: "redis:6379"
+  password: ""
+  db: 0
+
+email:
+  from: "your@yandex.ru"
+  host: "smtp.your.ru"
+  port: 465
+  user_name: "your@yandex.ru"
+  password: "16symbolspassword"
+
+telegram:
+  bot_token: ""
+  chat_id: ""
+
+rabbit:
+  host: "rabbitmq"
+  port: "5672"
+
+cron:
+  duration_success: "10s"

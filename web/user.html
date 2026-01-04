@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Мероприятия</title>
+</head>
+<body>
+
+<h1>Мероприятия</h1>
+
+<div>
+    <h3>Создать пользователя (один раз)</h3>
+    <input id="email" placeholder="Email">
+    <input id="name" placeholder="Имя">
+    <input id="telegramID" placeholder="Telegram ID">
+    <button onclick="createUser()">Создать</button>
+
+    <div id="currentUser" style="margin-top: 10px; display: none;">
+        <p><strong>Текущий пользователь:</strong> <span id="userEmail"></span></p>
+        <button onclick="clearUser()">Сменить пользователя</button>
+    </div>
+</div>
+
+<hr>
+
+<div id="events"></div>
+
+<script>
+    let currentUserId = null;
+    let lastBookingId = null;
+
+    window.onload = function () {
+        const savedUserId = localStorage.getItem('currentUserId');
+        const savedUserEmail = localStorage.getItem('userEmail');
+        const savedTelegramID = localStorage.getItem('userTelegramID')
+
+        if (savedUserId && savedUserEmail) {
+            currentUserId = savedUserId;
+            document.getElementById('currentUser').style.display = 'block';
+            document.getElementById('userEmail').textContent = savedUserEmail;
+            document.getElementById('userTelegramID').textContent = savedTelegramID;
+        }
+
+        loadEvents();
+    };
+
+    async function createUser() {
+        const email = document.getElementById('email').value.trim();
+        const name = document.getElementById('name').value.trim();
+        const telegramID = document.getElementById('telegramID').value.trim();
+
+        if (!email || !name || !telegramID) {
+            alert('Заполните Email, Имя и Telegram ID');
+            return;
+        }
+
+        const res = await fetch('/api/users', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({email, name, telegram_id: telegramID})
+        });
+
+        if (!res.ok) {
+            alert(await res.text());
+            return;
+        }
+
+        const data = await res.json();
+        currentUserId = data.id || data.result?.id || data;
+
+        localStorage.setItem('currentUserId', currentUserId);
+        localStorage.setItem('userEmail', email);
+
+        document.getElementById('currentUser').style.display = 'block';
+        document.getElementById('userEmail').textContent = email;
+
+        document.getElementById('email').value = '';
+        document.getElementById('name').value = '';
+        document.getElementById('telegramID').value = '';
+
+        alert('Пользователь создан');
+    }
+
+    function clearUser() {
+        currentUserId = null;
+        lastBookingId = null;
+        localStorage.clear();
+        document.getElementById('currentUser').style.display = 'none';
+    }
+
+    async function loadEvents() {
+        const res = await fetch('/api/events');
+        if (!res.ok) {
+            document.getElementById('events').innerHTML = 'Ошибка загрузки';
+            return;
+        }
+
+        const data = await res.json();
+
+        document.getElementById('events').innerHTML = data.result.map(e => `
+            <div style="border:1px solid #ccc; padding:10px; margin-bottom:10px">
+                <b>${e.title}</b><br>
+                ${e.description || ''}<br>
+                Дата: ${new Date(e.event_at).toLocaleString()}<br>
+                Всего мест: ${e.total_seats}<br>
+                Свободно: ${e.free_seats}<br><br>
+
+                <button onclick="book('${e.id}')">Забронировать</button>
+                <button onclick="confirmBooking()">Подтвердить бронь</button>
+            </div>
+        `).join('');
+    }
+
+    async function book(eventId) {
+        if (!currentUserId) {
+            alert('Создайте пользователя');
+            return;
+        }
+
+        const seats = prompt('Сколько мест?');
+        if (!seats || parseInt(seats) <= 0) {
+            alert('Некорректное количество');
+            return;
+        }
+
+        const res = await fetch(`/api/events/${eventId}/book`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                user_id: currentUserId,
+                seats: parseInt(seats)
+            })
+        });
+
+        if (!res.ok) {
+            alert(await res.text());
+            return;
+        }
+
+        const data = await res.json();
+        lastBookingId = data.result?.booking_id || data.booking_id;
+
+        alert('Бронь создана. ID: ' + lastBookingId);
+        loadEvents();
+    }
+
+    async function confirmBooking() {
+        if (!currentUserId) {
+            alert('Создайте пользователя');
+            return;
+        }
+
+        if (!lastBookingId) {
+            alert('Сначала создайте бронь');
+            return;
+        }
+
+        const res = await fetch(`/api/bookings/${lastBookingId}/confirm`, {
+            method: 'POST'
+        });
+
+        if (!res.ok) {
+            alert(await res.text());
+            return;
+        }
+
+        alert('Бронь подтверждена');
+        lastBookingId = null;
+        loadEvents();
+    }
+</script>
+
+</body>
+</html>

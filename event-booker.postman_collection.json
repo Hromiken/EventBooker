@@ -1,0 +1,49 @@
+{
+  "info": {
+    "name": "Event Booker API Fixed",
+    "_postman_id": "b7a7a2b6-6f4a-4d18-b1a0-1b2bcb4c0001",
+    "description": "Event Booker API requests (fixed for Booking → Confirm flow)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8082"
+    }
+  ],
+  "item": [
+    {
+      "name": "Create Event",
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type","value": "application/json"}],
+        "url": {"raw": "{{baseUrl}}/api/events","host": ["{{baseUrl}}"],"path": ["api","events"]},
+        "body": {"mode": "raw","raw": "{\n  \"title\": \"Go Meetup\",\n  \"description\": \"Встреча гоферов\",\n  \"date\": \"2025-12-31T18:00:00Z\",\n  \"total_seats\": 50\n}"}
+      }
+    },
+    {
+      "name": "Get All Events",
+      "request": {
+        "method": "GET",
+        "url": {"raw": "{{baseUrl}}/api/events","host": ["{{baseUrl}}"],"path": ["api","events"]}
+      }
+    },
+    {
+      "name": "Create Booking",
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type","value": "application/json"}],
+        "url": {"raw": "{{baseUrl}}/api/events/{{eventId}}/book","host": ["{{baseUrl}}"],"path": ["api","events","{{eventId}}","book"]},
+        "body": {"mode": "raw","raw": "{\n  \"user_id\": \"11111111-1111-1111-1111-111111111111\",\n  \"seats\": 2\n}"}
+      }
+    },
+    {
+      "name": "Confirm Booking",
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type","value": "application/json"}],
+        "url": {"raw": "{{baseUrl}}/api/bookings/{{bookingId}}/confirm","host": ["{{baseUrl}}"],"path": ["api","bookings","{{bookingId}}","confirm"]}
+      }
+    }
+  ]
+}

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Админка</title>
+</head>
+<body>
+
+<h1>Администратор</h1>
+
+<h2>Создать мероприятие</h2>
+
+<input id="title" placeholder="Название*" required><br><br>
+<input id="description" placeholder="Описание"><br><br>
+<input id="date" type="datetime-local" required><br><br>
+<input id="seats" type="number" placeholder="Количество мест*" required min="1"><br><br>
+
+<input id="timeout" type="number" placeholder="Минут до автoотмены*" value="15" min="1" max="1440"><br><br>
+
+<button onclick="createNewEvent()">Создать</button>
+
+<hr>
+
+<h2>Мероприятия</h2>
+<div id="events"></div>
+
+<script>
+    async function createNewEvent() {
+        const title = document.getElementById('title').value.trim();
+        const description = document.getElementById('description').value.trim();
+        const date = document.getElementById('date').value;
+        const seats = parseInt(document.getElementById('seats').value);
+        const timeout = parseInt(document.getElementById('timeout').value);
+
+        if (!title || !date || !seats || !timeout) {
+            alert('Заполните обязательные поля!');
+            return;
+        }
+
+        if (seats < 1) {
+            alert('Количество мест должно быть больше 0!');
+            return;
+        }
+
+        try {
+            const response = await fetch('/api/events', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    title: title,
+                    description: description || "",
+                    event_at: new Date(date).toISOString(),
+                    total_seats: seats,
+                    booking_timeout_minutes: timeout
+                })
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json().catch(() => ({}));
+                alert('Ошибка: ' + (errorData.message || errorData.error || 'Неизвестная ошибка'));
+                return;
+            }
+
+            alert('Мероприятие создано!');
+            document.getElementById('title').value = '';
+            document.getElementById('description').value = '';
+            document.getElementById('date').value = '';
+            document.getElementById('seats').value = '';
+            document.getElementById('timeout').value = '15';
+
+            loadEvents();
+        } catch (error) {
+            alert('Сетевая ошибка: ' + error.message);
+        }
+    }
+
+    async function loadEvents() {
+        try {
+            const res = await fetch('/api/events');
+            if (!res.ok) throw new Error('Ошибка загрузки: ' + res.status);
+
+            const data = await res.json();
+            const eventsContainer = document.getElementById('events');
+
+            if (!data.result || !Array.isArray(data.result) || data.result.length === 0) {
+                eventsContainer.innerHTML = '<p>Нет мероприятий</p>';
+                return;
+            }
+
+            eventsContainer.innerHTML = data.result.map(event => {
+                const eventDate = event.event_at || event.date;
+                const dateDisplay = eventDate
+                    ? new Date(eventDate).toLocaleString('ru-RU')
+                    : 'Дата не указана';
+
+                return `
+                    <div style="border: 1px solid #ccc; padding: 10px; margin: 10px 0; border-radius: 5px;">
+                        <h3>${event.title || 'Без названия'}</h3>
+                        <p><strong>Описание:</strong> ${event.description || 'нет'}</p>
+                        <p><strong>Дата:</strong> ${dateDisplay}</p>
+                        <p><strong>Всего мест:</strong> ${event.total_seats || 0}</p>
+                        <p><strong>Свободно:</strong> ${event.free_seats ?? event.total_seats ?? 0}</p>
+                        <p><strong>Таймаут брони:</strong> ${event.booking_timeout_minutes} мин</p>
+                        <p><strong>ID:</strong> <small>${event.id || 'нет'}</small></p>
+                    </div>
+                `;
+            }).join('');
+        } catch (error) {
+            document.getElementById('events').innerHTML =
+                `<div style="color:red">Ошибка загрузки: ${error.message}</div>`;
+        }
+    }
+
+    window.addEventListener('DOMContentLoaded', loadEvents);
+    setInterval(loadEvents, 30000);
+</script>
+
+</body>
+</html>
